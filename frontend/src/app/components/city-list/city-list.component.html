@@ -1,0 +1,56 @@
+<div class="page">
+  <div class="card">
+    <h1>Weather Enrichment Service</h1>
+    <p class="subtitle">Add cities and view the latest weather enrichment data.</p>
+
+    <div class="form-row">
+      <input
+        type="text"
+        [(ngModel)]="cityName"
+        placeholder="Enter city name"
+        (keyup.enter)="addCity()"
+      />
+      <button (click)="addCity()" [disabled]="submitting || !cityName.trim()">
+        {{ submitting ? 'Adding...' : 'Add city' }}
+      </button>
+    </div>
+
+    <p *ngIf="error" class="error">{{ error }}</p>
+    <p *ngIf="loading" class="state">Loading...</p>
+
+    <div *ngIf="!loading && cities.length === 0" class="empty">
+      No cities yet.
+    </div>
+
+    <table *ngIf="!loading && cities.length > 0">
+      <thead>
+        <tr>
+          <th>City</th>
+          <th>Temperature</th>
+          <th>Humidity</th>
+          <th>Description</th>
+          <th>Last updated</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let city of cities">
+          <td>{{ city.name }}</td>
+          <td>{{ city.temperature ?? '—' }}</td>
+          <td>{{ city.humidity ?? '—' }}</td>
+          <td>{{ city.description || 'Pending...' }}</td>
+          <td>{{ city.last_updated ? (city.last_updated | date:'short') : 'Pending...' }}</td>
+          <td>
+            <button
+              class="secondary"
+              (click)="refreshWeather(city.id)"
+              [disabled]="isRefreshing(city.id)"
+            >
+              {{ isRefreshing(city.id) ? 'Refreshing...' : 'Refresh weather' }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
