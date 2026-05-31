@@ -11,7 +11,6 @@ celery_app = Celery(
     backend=settings.CELERY_RESULT_BACKEND
 )
 
-
 @celery_app.task(name="fetch_weather_data")
 def fetch_weather_data(city_id: int):
     # Відкриваємо сесію бази даних вручну, бо ми поза FastAPI
@@ -52,3 +51,5 @@ def fetch_weather_data(city_id: int):
         return f"Error updating weather for city {city_id}: {str(e)}"
     finally:
         db.close()
+
+celery_app.conf.broker_connection_retry_on_startup = True

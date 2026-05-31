@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -8,9 +9,12 @@ from app.models import City
 from app.schemas import CityCreate, CityResponse
 from app.worker import fetch_weather_data
 
-Base.metadata.create_all(bind=engine)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
 
-app = FastAPI(title="Weather Enrichment Service")
+app = FastAPI(title="Weather Enrichment Service", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -19,7 +23,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 @app.post("/cities", response_model=CityResponse)
 def create_city(city_in: CityCreate, db: Session = Depends(get_db)):
@@ -33,14 +36,11 @@ def create_city(city_in: CityCreate, db: Session = Depends(get_db)):
     db.refresh(new_city)
 
     fetch_weather_data.delay(new_city.id)
-
     return new_city
-
 
 @app.get("/cities", response_model=List[CityResponse])
 def get_cities(db: Session = Depends(get_db)):
     return db.query(City).order_by(City.id.desc()).all()
-
 
 @app.post("/cities/{city_id}/update")
 def update_city_weather(city_id: int, db: Session = Depends(get_db)):
